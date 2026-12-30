@@ -1,4 +1,4 @@
-import { translationManager } from '@/lib/translation-apis';
+import { getMyMemoryEmail, setMyMemoryEmail, translationManager } from '@/lib/translation-apis';
 import { useTranslationStore } from '@/store/translation-store';
 import { CheckCircle, Info, Settings, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -14,21 +14,28 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
+import { Input } from '../components/ui/input';
 
 export default function TranslationSettings() {
   const [isOpen, setIsOpen] = useState(false);
   const availableAPIs = translationManager.getAvailableAPIs();
   const { currentAPIIndex, setCurrentAPIIndex } = useTranslationStore();
+  const [email, setEmail] = useState(() => getMyMemoryEmail());
+
+  const handleSaveEmail = () => {
+    setMyMemoryEmail(email);
+    setEmail(email.trim());
+  };
 
   const apiInfo = [
     {
       name: 'MyMemory',
-      description: '免费翻译服务, 每日1000次请求限制',
+      description: '免费翻译服务, 匿名约5000字符/天, 配置邮箱后约50000字符/天',
       requiresAuth: false,
       isAvailable: availableAPIs.some((api) => api.name === 'MyMemory'),
-      pros: ['完全免费', '无需注册', '支持多种语言'],
-      cons: ['每日请求限制', '翻译质量一般'],
-      setup: '无需配置，开箱即用',
+      pros: ['完全免费', '支持多种语言'],
+      cons: ['每日有字符配额', '翻译质量一般'],
+      setup: '填写邮箱可获得按邮箱计的独立配额，强烈建议配置',
     },
     // {
     //   name: 'LibreTranslate',
@@ -138,6 +145,30 @@ export default function TranslationSettings() {
                   <h4 className="font-medium text-sm mb-2">配置说明</h4>
                   <p className="text-sm text-muted-foreground">{api.setup}</p>
                 </div>
+
+                {api.name === 'MyMemory' && (
+                  <div className="pt-2 border-t space-y-2">
+                    <label htmlFor="mymemory-email" className="font-medium text-sm block">
+                      配额邮箱
+                    </label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="mymemory-email"
+                        type="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                      <Button variant="outline" size="sm" onClick={handleSaveEmail}>
+                        保存
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      不填邮箱时使用匿名配额（按 IP 计算，约 5000 字符/天，同一网络下的用户会互相抢占）。
+                      填写后按邮箱计算，约 50000 字符/天。
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
