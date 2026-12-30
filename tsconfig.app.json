@@ -7,6 +7,10 @@
     "module": "ESNext",
     "skipLibCheck": true,
 
+    /* 仅使用项目本地的 @types，避免 TS 向上遍历目录时引入全局 ~/node_modules/@types */
+    "typeRoots": ["./node_modules/@types"],
+    "types": ["react", "react-dom", "node"],
+
     /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

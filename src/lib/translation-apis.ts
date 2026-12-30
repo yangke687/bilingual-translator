@@ -17,6 +17,19 @@ export class QuotaExceededError extends Error {
   }
 }
 
+/** MyMemory /get 接口的响应结构 */
+interface MyMemoryResponse {
+  responseStatus?: number | string;
+  responseDetails?: string;
+  responseData?: { translatedText?: string };
+  quotaFinished?: boolean | null;
+}
+
+/** Google translate_a/single 接口的响应结构：data[0] 为片段数组 */
+interface GoogleTranslateResponse {
+  [index: number]: unknown;
+}
+
 const MYMEMORY_EMAIL_KEY = 'mymemory-email';
 
 /**
@@ -93,9 +106,9 @@ export const myMemoryAPI: TranslationAPI = {
     const response = await fetch(url.toString());
 
     // 即使 HTTP 非 2xx 也要读 body —— MyMemory 把配额信息放在 JSON 里
-    let data: any = null;
+    let data: MyMemoryResponse | null = null;
     try {
-      data = await response.json();
+      data = (await response.json()) as MyMemoryResponse;
     } catch {
       data = null;
     }
@@ -195,14 +208,15 @@ export const googleTranslateAPI: TranslationAPI = {
         throw new Error(`Google Translate请求失败: ${response.status}`);
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as GoogleTranslateResponse;
 
       // Google 会把长句拆成多个片段放在 data[0] 里，
       // 只取 data[0][0][0] 会丢掉后续所有句子，必须拼接
-      if (Array.isArray(data) && Array.isArray(data[0])) {
-        const segments = data[0]
-          .map((segment: any[]) => (Array.isArray(segment) ? segment[0] : ''))
-          .filter((s: string) => typeof s === 'string' && s.length > 0);
+      const chunks = data?.[0];
+      if (Array.isArray(chunks)) {
+        const segments = chunks
+          .map((segment: unknown) => (Array.isArray(segment) ? segment[0] : ''))
+          .filter((s: unknown): s is string => typeof s === 'string' && s.length > 0);
 
         if (segments.length > 0) {
           return decodeHtmlEntities(segments.join(''));
